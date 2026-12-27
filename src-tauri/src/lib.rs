@@ -149,8 +149,20 @@ fn create_window(app: &tauri::App, core: &SharedCore, theme: &str) -> tauri::Res
     let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
 
     let window = builder.build()?;
+    // Mai più grande dello schermo (barra delle applicazioni esclusa).
+    let mut too_big = false;
+    if let Ok(Some(monitor)) = window.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let area = monitor.work_area().size.to_logical::<f64>(scale);
+        if width > area.width || height > area.height {
+            too_big = true;
+            let w = width.min(area.width * 0.92).max(640.0);
+            let h = height.min(area.height * 0.92).max(420.0);
+            let _ = window.set_size(LogicalSize::new(w, h));
+        }
+    }
     match saved {
-        Some(s) if on_screen(&window, &s.bounds) => {
+        Some(s) if !too_big && on_screen(&window, &s.bounds) => {
             let _ = window.set_position(LogicalPosition::new(s.bounds.x, s.bounds.y));
         }
         _ => {
