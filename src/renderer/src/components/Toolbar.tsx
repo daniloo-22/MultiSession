@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import { normalizeUrl } from '@/lib/url'
 import { cn } from '@/lib/utils'
-import { webviews } from '@/lib/webviews'
+import { webviews, type TabHandle } from '@/lib/webviews'
 import { selectRuntime, useAppStore } from '@/store/app-store'
 
 export const FOCUS_URL_EVENT = 'multisession:focus-url'
@@ -36,7 +36,7 @@ export function Toolbar({ onClearSession }: { onClearSession: (accountId: string
     return () => window.removeEventListener(FOCUS_URL_EVENT, focus)
   }, [])
 
-  const webview = (): Electron.WebviewTag | undefined => webviews.get(activeTabId)
+  const webview = (): TabHandle | undefined => webviews.get(activeTabId)
 
   const submit = (): void => {
     const url = normalizeUrl(draft)

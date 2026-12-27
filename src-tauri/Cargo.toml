@@ -1,0 +1,46 @@
+[package]
+name = "multisession"
+version = "2.0.0"
+description = "Mini browser a schede con sessioni isolate per account"
+authors = ["Danilo"]
+edition = "2021"
+default-run = "multisession"
+
+[lib]
+name = "multisession_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["unstable"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+uuid = { version = "1", features = ["v5"] }
+tiny_http = "0.12"
+base64 = "0.22"
+dirs = "6"
+getrandom = "0.3"
+url = "2"
+percent-encoding = "2"
+time = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse"] }
+windows-core = "0.62"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3.1", features = ["v2_38"] }
+javascriptcore-rs = { version = "2.1", features = ["v2_28"] }
+glib = "0.22"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true
+panic = "abort"

@@ -54,8 +54,8 @@ export interface LoadedState {
 }
 
 export interface OpenTabRequest {
-  /** webContents id of the guest that asked for the new window */
-  sourceWebContentsId: number
+  /** Tab whose page asked for the new window (window.open, target=_blank) */
+  sourceTabId: string
   url: string
   /** ctrl/middle-click: open without switching to it */
   background: boolean
@@ -70,21 +70,14 @@ export type Shortcut =
   | 'back'
   | 'forward'
 
-export const IPC = {
-  loadState: 'state:load',
-  saveState: 'state:save',
-  saveStateSync: 'state:save-sync',
-  clearSession: 'session:clear',
-  openTab: 'tab:open',
-  shortcut: 'shortcut',
-  bindTab: 'tab:bind',
-  unbindTab: 'tab:unbind',
-  controlCommand: 'control:command',
-  controlResult: 'control:result',
-  agentActivity: 'agent:activity',
-  downloadDone: 'download:done',
-  showInFolder: 'download:show'
-} as const
+/** Live events of a tab's page, sent by the Rust side. */
+export type TabEvent =
+  | { tabId: string; kind: 'loading'; loading: boolean }
+  | { tabId: string; kind: 'navigated'; url: string; canGoBack: boolean; canGoForward: boolean }
+  | { tabId: string; kind: 'history'; canGoBack: boolean; canGoForward: boolean }
+  | { tabId: string; kind: 'title'; title: string }
+  | { tabId: string; kind: 'failed'; code: number; message: string; url: string }
+  | { tabId: string; kind: 'crashed'; url: string }
 
 export interface DownloadNotice {
   filename: string
@@ -126,15 +119,5 @@ export interface ControlResult {
   error?: string
 }
 
-/** Written to userData while the control server runs; read by the MCP bridge. */
-export interface AgentEndpoint {
-  port: number
-  token: string
-  pid: number
-}
-
-export const AGENT_ENDPOINT_FILE = 'agent-endpoint.json'
-
 export const DEFAULT_ENVIRONMENT: Environment = { id: 'principale', name: 'Principale', color: '#b9694e' }
 
-export const partitionFor = (accountId: string): string => `persist:${accountId}`

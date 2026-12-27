@@ -309,7 +309,7 @@ export function startAutosave(delay = 400): () => void {
   const flush = (): void => {
     clearTimeout(timer)
     timer = undefined
-    window.api.saveState(snapshot())
+    void window.api.saveState(snapshot())
   }
 
   const unsubscribe = useAppStore.subscribe((s, prev) => {
@@ -328,15 +328,16 @@ export function startAutosave(delay = 400): () => void {
     timer = setTimeout(flush, delay)
   })
 
-  const onUnload = (): void => {
+  // Alla chiusura della finestra Rust chiede l'ultimo salvataggio, poi l'app esce.
+  const offFlush = window.api.onFlushState(() => {
     clearTimeout(timer)
-    if (useAppStore.getState().hydrated) window.api.saveStateSync(snapshot())
-  }
-  window.addEventListener('beforeunload', onUnload)
+    const save = useAppStore.getState().hydrated ? window.api.saveState(snapshot()) : Promise.resolve()
+    void save.finally(() => void window.api.quit())
+  })
 
   return () => {
     unsubscribe()
     clearTimeout(timer)
-    window.removeEventListener('beforeunload', onUnload)
+    offFlush()
   }
 }

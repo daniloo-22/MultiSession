@@ -36,6 +36,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip } from '@/components/ui/tooltip'
+import { startWindowDrag, WindowControls } from '@/components/WindowControls'
 import { hostOf } from '@/lib/url'
 import { cn } from '@/lib/utils'
 import { tabsOfEnv, useAppStore, type Tab } from '@/store/app-store'
@@ -50,6 +51,8 @@ export interface TabActions {
   onDeleteAccount: (accountId: string) => void
   onClearSession: (accountId: string) => void
 }
+
+const isMac = window.api.platform === 'darwin'
 
 export function TabBar(actions: TabActions) {
   const allTabs = useAppStore((s) => s.tabs)
@@ -83,11 +86,10 @@ export function TabBar(actions: TabActions) {
   return (
     <div
       className={cn(
-        'titlebar flex h-12 shrink-0 items-center gap-2 bg-chrome pr-2',
-        window.api.platform === 'darwin' ? 'pl-20' : 'pl-3'
+        'titlebar flex h-12 shrink-0 items-center gap-2 bg-chrome',
+        isMac ? 'pr-2 pl-20' : 'pl-3'
       )}
-      // Window Controls Overlay: leave room for the native window buttons on the right.
-      style={{ paddingRight: 'calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px)' }}
+      onMouseDown={startWindowDrag}
     >
       <EnvironmentSwitcher actions={actions} />
       <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
@@ -142,6 +144,7 @@ export function TabBar(actions: TabActions) {
           <Users />
         </Button>
       </Tooltip>
+      {!isMac && <WindowControls />}
     </div>
   )
 }

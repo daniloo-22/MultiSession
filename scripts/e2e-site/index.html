@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><title>Pagina di prova</title></head>
+<body style="font-family:sans-serif;margin:24px">
+<main>
+  <h1>Benvenuto nella prova</h1>
+  <p>Questo è il testo principale della pagina.</p>
+  <input id="q" placeholder="Scrivi qui" style="width:260px;height:28px">
+  <button id="b" style="height:32px" onclick="document.getElementById('out').textContent = 'cliccato ' + document.getElementById('q').value">Invia</button>
+  <p id="out">niente</p>
+  <p id="keys">nessun tasto</p>
+  <a href="second.html">Vai alla seconda</a> ·
+  <a href="second.html" target="_blank">Apri in nuova</a> ·
+  <a href="file.txt" download>Scarica il file</a>
+  <div style="height:2400px;background:linear-gradient(#fff,#b9694e)">lungo</div>
+</main>
+<script>
+  document.addEventListener('keydown', (e) => { if (e.isTrusted) document.getElementById('keys').textContent = 'tasto ' + e.key })
+  // Una pagina con una bozza non salvata: chiede "Vuoi uscire?" prima di lasciarla.
+  window.addEventListener('beforeunload', (e) => { if (document.getElementById('q').value === 'bozza') { e.preventDefault(); e.returnValue = '' } })
+</script>
+</body>
+</html>

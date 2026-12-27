@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Shortcut } from '@shared/types'
 import { AccountDialog } from '@/components/AccountDialog'
 import { AccountsManager } from '@/components/AccountsManager'
@@ -20,6 +20,9 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { startAgentControl } from '@/lib/agent-control'
+import { usePageLayout } from '@/lib/page-layout'
+import { shortcutFor } from '@/lib/shortcuts'
+import { startTabEvents } from '@/lib/tab-events'
 import { webviews } from '@/lib/webviews'
 import { startAutosave, useAppStore } from '@/store/app-store'
 
@@ -42,6 +45,8 @@ export function App() {
   const [environmentForm, setEnvironmentForm] = useState<EnvironmentForm>(null)
   const [managerOpen, setManagerOpen] = useState(false)
   const [confirm, setConfirm] = useState<Confirm>(null)
+  const pagesRef = useRef<HTMLElement>(null)
+  const snapshot = usePageLayout(pagesRef)
 
   useEffect(() => {
     let stopAutosave: (() => void) | undefined
@@ -57,13 +62,13 @@ export function App() {
   }, [theme])
 
   useEffect(() => {
-    const offOpenTab = window.api.onOpenTab(({ sourceWebContentsId, url, background }) => {
+    const offOpenTab = window.api.onOpenTab(({ sourceTabId, url, background }) => {
       const { tabs, openTab } = useAppStore.getState()
-      const source = tabs.find((t) => t.id === webviews.tabForContents(sourceWebContentsId))
+      const source = tabs.find((t) => t.id === sourceTabId)
       if (source) openTab(source.accountId, url, { afterTabId: source.id, background })
     })
 
-    const offShortcut = window.api.onShortcut((shortcut: Shortcut) => {
+    const runShortcut = (shortcut: Shortcut): unknown => {
       const { activeTabId, closeTab, cycleTab } = useAppStore.getState()
       const webview = webviews.get(activeTabId)
       switch (shortcut) {
@@ -82,19 +87,30 @@ export function App() {
         case 'focus-url':
           return window.dispatchEvent(new Event(FOCUS_URL_EVENT))
       }
-    })
+    }
+    // Scorciatoie premute dentro le pagine (arrivano da Rust) e nell'interfaccia.
+    const offShortcut = window.api.onShortcut(runShortcut)
+    const onKeyDown = (e: KeyboardEvent): void => {
+      const shortcut = shortcutFor(e)
+      if (!shortcut) return
+      e.preventDefault()
+      runShortcut(shortcut)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
 
+    const stopTabEvents = startTabEvents()
     const stopAgentControl = startAgentControl()
 
     return () => {
       offOpenTab()
       offShortcut()
+      window.removeEventListener('keydown', onKeyDown, true)
+      stopTabEvents()
       stopAgentControl()
     }
   }, [])
 
-  // Panes render in a fixed order (by id) independent of the tab order: reordering tabs
-  // must never move a <webview> in the DOM, or it would reload.
+  // Panes render in a fixed order (by id) independent of the tab order.
   const panes = useMemo(() => [...tabs].sort((a, b) => (a.id < b.id ? -1 : 1)), [tabs])
 
   const editingAccount = accounts.find((a) => a.id === accountForm?.accountId)
@@ -166,9 +182,14 @@ export function App() {
         />
         <Toolbar onClearSession={(accountId) => setConfirm({ kind: 'clear', accountId })} />
 
-        <main className="relative min-h-0 flex-1 bg-background">
+        <main ref={pagesRef} className="relative min-h-0 flex-1 bg-background">
           {panes.map((tab) => (
-            <WebviewPane key={tab.id} tab={tab} active={tab.id === activeTabId} />
+            <WebviewPane
+              key={tab.id}
+              tab={tab}
+              active={tab.id === activeTabId}
+              snapshot={tab.id === activeTabId ? snapshot : null}
+            />
           ))}
           {/* Tabs of other environments stay mounted underneath: cover them. */}
           {activeTabId === null && (

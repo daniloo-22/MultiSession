@@ -25,7 +25,7 @@ export function DownloadToasts() {
   if (toasts.length === 0) return null
 
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2">
+    <div data-covers-pages className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2">
       {toasts.map((t) => {
         const ok = t.state === 'completed'
         return (
