@@ -45,6 +45,8 @@ pub struct Layout {
     pub active: Option<String>,
     /// Un menu o un dialog dell'interfaccia copre l'area pagine: la scheda attiva va nascosta.
     pub covered: bool,
+    /// Numero progressivo dell'interfaccia: i comandi asincroni possono arrivare in disordine.
+    pub seq: u64,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -76,6 +78,8 @@ pub struct Inner {
     /// Mondo isolato dello script agente per scheda: (loaderId del documento, executionContextId).
     pub isolated: HashMap<String, (String, i64)>,
     pub theme: String,
+    /// Schede chiuse prima che la loro creazione arrivasse (comandi in disordine).
+    pub closed_early: HashSet<String>,
 }
 
 pub struct Core {

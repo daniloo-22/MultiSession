@@ -28,7 +28,8 @@ other_base = f'http://127.0.0.1:{other.server_address[1]}'
 ]))
 env = dict(os.environ, MULTISESSION_USER_DATA=str(data))
 
-app = subprocess.Popen([exe], env=env)
+app_log = open(out / 'app.log', 'w', encoding='utf-8')
+app = subprocess.Popen([exe], env=dict(env, MULTISESSION_DEBUG='1'), stdout=app_log, stderr=subprocess.STDOUT)
 endpoint = data / 'agent-endpoint.json'
 for _ in range(120):
     if endpoint.exists():
@@ -140,6 +141,10 @@ if os.environ.get('E2E_PRINT_IMAGES'):
 (out / 'log.txt').write_text('\n'.join(log), encoding='utf-8')
 mcp.stdin.close()
 app.kill()
+app_log.close()
+if failures:
+    print('--- log dell\'app ---')
+    print((out / 'app.log').read_text(encoding='utf-8', errors='replace')[-6000:])
 for p in downloads_check:
     try:
         os.remove(p)

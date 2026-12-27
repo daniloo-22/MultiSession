@@ -39,6 +39,10 @@ export interface Rect {
 
 const report = (what: string) => (err: unknown) => console.error(`[api] ${what}`, err)
 
+// I comandi verso Rust sono asincroni e possono essere eseguiti in disordine: il layout porta
+// un numero progressivo e Rust scarta quelli superati.
+let layoutSeq = 0
+
 const api = {
   platform,
   loadState: (): Promise<LoadedState> => invoke('load_state'),
@@ -63,7 +67,7 @@ const api = {
       invoke('tab_create', { tabId, accountId, url }),
     close: (tabId: string): Promise<void> => invoke<void>('tab_close', { tabId }).catch(report('tab_close')),
     layout: (rect: Rect, active: string | null, covered: boolean): Promise<void> =>
-      invoke<void>('tabs_layout', { rect, active, covered }).catch(report('tabs_layout')),
+      invoke<void>('tabs_layout', { rect, active, covered, seq: ++layoutSeq }).catch(report('tabs_layout')),
     navigate: (tabId: string, url: string): Promise<void> =>
       invoke<void>('tab_navigate', { tabId, url }).catch(report('tab_navigate')),
     reload: (tabId: string): Promise<void> => invoke<void>('tab_reload', { tabId }).catch(report('tab_reload')),

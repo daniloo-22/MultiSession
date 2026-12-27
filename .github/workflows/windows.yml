@@ -35,6 +35,11 @@ jobs:
           E2E_PRINT_IMAGES: '1'
         run: python scripts/e2e.py src-tauri/target/release/MultiSession.exe
 
+      - name: Prova end-to-end (ripetuta, per scovare problemi di tempi)
+        run: |
+          python scripts/e2e.py src-tauri/target/release/MultiSession.exe
+          python scripts/e2e.py src-tauri/target/release/MultiSession.exe
+
       - name: Prova dell'installer
         shell: pwsh
         run: |

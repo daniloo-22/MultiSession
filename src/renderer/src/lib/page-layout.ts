@@ -78,6 +78,7 @@ export function usePageLayout(area: RefObject<HTMLElement | null>): string | nul
   }, [overlay, activeTabId, hasError])
 
   useEffect(() => {
+    if (rect.width < 1 || rect.height < 1) return // area pagine non ancora misurata
     void window.api.tabs.layout(rect, activeTabId, covered || hasError)
   }, [rect, activeTabId, covered, hasError])
 

@@ -91,8 +91,11 @@ fn record_download_end(core: &SharedCore, url: &str, path: Option<&std::path::Pa
 }
 
 pub async fn create_tab(core: &SharedCore, tab_id: String, account_id: String, url: String) -> Result<(), String> {
-    if core.lock().tabs.contains_key(&tab_id) {
-        return Ok(());
+    {
+        let mut inner = core.lock();
+        if inner.closed_early.remove(&tab_id) || inner.tabs.contains_key(&tab_id) {
+            return Ok(());
+        }
     }
     let target = parse_http(&url)?;
     let label = tab_label(&tab_id);
@@ -218,6 +221,9 @@ pub async fn create_tab(core: &SharedCore, tab_id: String, account_id: String, u
         }
     };
     engine::attach(core, &tab_id, &wv);
+    if std::env::var_os("MULTISESSION_DEBUG").is_some() {
+        eprintln!("[create_tab] {tab_id} creata");
+    }
     apply_layout(core);
     Ok(())
 }
@@ -226,7 +232,11 @@ pub fn close_tab(core: &SharedCore, tab_id: &str) {
     let entry = {
         let mut inner = core.lock();
         inner.isolated.remove(tab_id);
-        inner.tabs.remove(tab_id)
+        let entry = inner.tabs.remove(tab_id);
+        if entry.is_none() {
+            inner.closed_early.insert(tab_id.to_string());
+        }
+        entry
     };
     if let Some(entry) = entry {
         if let Some(wv) = core.app.get_webview(&entry.label) {
@@ -254,10 +264,17 @@ pub async fn tabs_layout(
     rect: Rect,
     active: Option<String>,
     covered: bool,
+    seq: u64,
 ) -> Result<(), String> {
+    if std::env::var_os("MULTISESSION_DEBUG").is_some() {
+        eprintln!("[tabs_layout] #{seq} rect={rect:?} active={active:?} covered={covered}");
+    }
     {
         let mut inner = core.lock();
-        inner.layout = Layout { rect, active, covered };
+        if seq < inner.layout.seq {
+            return Ok(()); // superato da un layout più recente
+        }
+        inner.layout = Layout { rect, active, covered, seq };
     }
     apply_layout(core.inner());
     Ok(())
