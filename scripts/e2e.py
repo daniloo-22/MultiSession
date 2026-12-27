@@ -17,6 +17,10 @@ server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
 port = server.server_address[1]
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{port}'
+# Seconda origine (porta diversa): come le immagini di ChatGPT su un altro dominio.
+other = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+threading.Thread(target=other.serve_forever, daemon=True).start()
+other_base = f'http://127.0.0.1:{other.server_address[1]}'
 
 (data / 'accounts.json').write_text(json.dumps([
     {'id': '11111111-1111-4111-8111-111111111111', 'name': 'Prova', 'url': f'{base}/index.html', 'color': '#b9694e', 'envId': 'principale'},
@@ -106,6 +110,8 @@ t, e = call('list_downloads'); check('download dalla pagina in Download', 'file'
 for d in (json.loads(t) if t.startswith('[') else []):
     downloads_check.append(d.get('path'))
 t, e = call('save_file', url=f'{base}/file.txt', path=str(out) + os.sep); check('save_file', 'Salvato' in t, t)
+t, e = call('save_file', url=f'{other_base}/file.txt', path=str(out / 'altra-origine.txt'))
+check('save_file da un\'altra origine (sessione della scheda)', 'Salvato' in t and (out / 'altra-origine.txt').exists(), t)
 t, e = call('open_tab', account='Altro', background=True); check('open_tab', 'Scheda aperta' in t and 'Seconda pagina' in t, t)
 t, e = call('get_page_text', tab_id=tabs[1]['tabId']); check('scheda in background leggibile', 'Sei arrivato' in t, t)
 t, e = call('screenshot', tab_id=tabs[1]['tabId']); check('screenshot di una scheda in background', not e, t)
