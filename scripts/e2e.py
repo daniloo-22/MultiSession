@@ -122,7 +122,14 @@ if os.name == 'nt':
         '$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;'
         '$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;'
         '$g=[System.Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size);'
-        f'$i.Save("{(out / "desktop.png").resolve()}")'], check=False)
+        f'$i.Save("{(out / "desktop.jpg").resolve()}",[System.Drawing.Imaging.ImageFormat]::Jpeg)'], check=False)
+
+# Con E2E_PRINT_IMAGES le immagini finiscono anche nel log (per vederle senza scaricare gli artifact).
+if os.environ.get('E2E_PRINT_IMAGES'):
+    for img in sorted(out.glob('*.jpg')):
+        print(f'=====IMG {img.name}=====')
+        print(base64.b64encode(img.read_bytes()).decode())
+        print('=====END=====')
 
 (out / 'log.txt').write_text('\n'.join(log), encoding='utf-8')
 mcp.stdin.close()
